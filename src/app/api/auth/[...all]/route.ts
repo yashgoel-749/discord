@@ -1,5 +1,6 @@
 import { auth } from "@/server/auth";
-import { checkOrigin, failure, readBody, HttpError } from "@/server/http";
+import { readBody, HttpError } from "@/server/http";
+import { clientAddress, limitRequests, protectRequest } from "@/server/request-guard";
 import { authSchema, displayNameSchema } from "@/lib/model";
 import { usernameAvailable } from "@/server/chat";
 import { z } from "zod";
@@ -11,12 +12,13 @@ async function handler(request: Request) {
       { error: "Authentication is unavailable in local demo mode" },
       { status: 503 },
     );
-  try {
-    let forwarded = request;
+  return protectRequest(request, async () => {
+    const headers = new Headers(request.headers);
+    headers.set("x-relay-client-ip", clientAddress(request));
+    let forwarded = new Request(request.url, { method: request.method, headers });
     if (request.method === "POST") {
-      checkOrigin(request);
       let body = await readBody(request);
-      const path = new URL(request.url).pathname;
+      const path = new URL(request.url).pathname.replace(/\/+$/, "");
       if (path.endsWith("/sign-up/email") || path.endsWith("/sign-in/email")) {
         const fields = z
           .object({
@@ -30,6 +32,8 @@ async function handler(request: Request) {
           ...fields,
           action: path.endsWith("/sign-up/email") ? "register" : "login",
         });
+        if (input.action === "login")
+          await limitRequests("loginAccount", input.email.toLowerCase());
         if (
           input.action === "register" &&
           input.username &&
@@ -51,7 +55,6 @@ async function handler(request: Request) {
         throw new HttpError(400, "Change your username in Settings");
       if (path.endsWith("/update-user"))
         z.object({ name: displayNameSchema.optional() }).parse(body);
-      const headers = new Headers(request.headers);
       headers.delete("content-length");
       forwarded = new Request(request.url, {
         method: request.method,
@@ -60,9 +63,7 @@ async function handler(request: Request) {
       });
     }
     return await auth().handler(forwarded);
-  } catch (error) {
-    return failure(error);
-  }
+  });
 }
 export const GET = handler;
 export const POST = handler;

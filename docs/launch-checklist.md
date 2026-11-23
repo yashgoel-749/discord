@@ -5,7 +5,7 @@ This first release is suitable for local evaluation and a controlled pilot. Comp
 1. Configure verification and password-recovery email through Better Auth and an email provider. Require verified email for public accounts.
 2. Add terms of service, a privacy policy, account deletion, and data-retention rules.
 3. Add community moderation, member removal, granular roles, and invite revocation. Disconnect removed members from active LiveKit calls.
-4. Add gateway-level request and connection limits. Review shared limits against traffic and verify proxy IP handling.
+4. Review Vercel Firewall and practice [the attack runbook](attack-response.md). API burst, concurrency, input, and shared quota limits are implemented. Review [their limits and proxy trust](request-protection.md) against real traffic. Add deployment-wide edge rules where needed.
 5. Set Neon backups and recovery procedures. Test restoring the database.
 6. Add pagination and bounded resource quotas for communities, channels, and message history.
 7. Test two browsers against the deployed Neon database and real LiveKit project. Verify media permissions and reconnection on the target networks.

@@ -18,6 +18,9 @@ export function database() {
       .parse(process.env.DATABASE_POOL_SIZE ?? 5),
     connectionTimeoutMillis: 30000,
     idleTimeoutMillis: 20000,
+    statement_timeout: 10000,
+    lock_timeout: 3000,
+    idle_in_transaction_session_timeout: 10000,
   });
   return globalThis.relayPool;
 }

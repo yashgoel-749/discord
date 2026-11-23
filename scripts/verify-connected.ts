@@ -12,6 +12,7 @@ import { chromium, expect, type Route } from "@playwright/test";
 import pg from "pg";
 import { prepareSocketProtocol } from "./pglite-protocol";
 import { checkPresence } from "./presence-checks";
+import { checkRequestProtection } from "./request-protection-checks";
 
 const origin = "http://localhost:3100";
 const db = await PGlite.create();
@@ -21,6 +22,8 @@ await db.exec(await readFile(resolve("db/002_usernames_friends.sql"), "utf8"));
 await db.exec(await readFile(resolve("db/002_usernames_friends.sql"), "utf8"));
 await db.exec(await readFile(resolve("db/003_presence.sql"), "utf8"));
 await db.exec(await readFile(resolve("db/003_presence.sql"), "utf8"));
+await db.exec(await readFile(resolve("db/004_request_limits.sql"), "utf8"));
+await db.exec(await readFile(resolve("db/004_request_limits.sql"), "utf8"));
 prepareSocketProtocol(db);
 const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 54329, maxConnections: 10 });
 await socket.start();
@@ -28,6 +31,7 @@ const testDb = new pg.Pool({
   connectionString: "postgresql://postgres:postgres@127.0.0.1:54329/postgres",
   max: 1,
 });
+const authSecret = randomBytes(32).toString("hex");
 const server = spawn(
   process.execPath,
   [resolve("node_modules/next/dist/bin/next"), "start", "--port", "3100"],
@@ -37,7 +41,9 @@ const server = spawn(
       DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54329/postgres",
       DATABASE_POOL_SIZE: "1",
       APP_URL: origin,
-      BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
+      BETTER_AUTH_SECRET: authSecret,
+      VERCEL: "",
+      TRUST_REVERSE_PROXY: "",
       LIVEKIT_URL: "",
       LIVEKIT_API_KEY: "",
       LIVEKIT_API_SECRET: "",
@@ -601,12 +607,19 @@ try {
     observerCookie: alice.cookie,
     testDb,
   });
+  await checkRequestProtection({
+    origin,
+    secret: authSecret,
+    user: alice,
+    other: outsider,
+    testDb,
+  });
   assert.ok(
     !logs.includes("uncaughtException"),
     "The server must not have uncaught protocol errors",
   );
   process.stdout.write(
-    "Connected checks passed: usernames/backfill/uniqueness/cooldown, friendship transitions and privacy, independent blocks, DM authorization, rate limits, browser friend lists/toasts/settings/mentions/stale polling, automatic presence/multiple tabs/devices/expiry/reordering/manual choices/sign-out, and existing chat/auth/voice access controls.\n",
+    "Connected checks passed: usernames/friendships/chat/privacy/auth/voice access, browser interactions and stale polling, automatic presence and manual choices, plus atomic API quotas, pre-auth abuse limits, spoofed-IP resistance, bounded inputs, recovery and account isolation.\n",
   );
 } catch (error) {
   process.stderr.write(`Connected check failed. Server diagnostics:\n${logs}\n`);

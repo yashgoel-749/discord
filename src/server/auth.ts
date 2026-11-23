@@ -13,6 +13,7 @@ function makeAuth() {
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.APP_URL,
     trustedOrigins: [process.env.APP_URL],
+    advanced: { ipAddress: { ipAddressHeaders: ["x-relay-client-ip"] } },
     emailAndPassword: { enabled: true, minPasswordLength: 10, maxPasswordLength: 128 },
     rateLimit: {
       enabled: true,

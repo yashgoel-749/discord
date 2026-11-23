@@ -1,28 +1,32 @@
 import { AccessToken } from "livekit-server-sdk";
 import { z } from "zod";
-import { actor, checkOrigin, failure, HttpError, readBody } from "@/server/http";
+import { actor, HttpError, readBody } from "@/server/http";
+import { limitRequests, protectRequest } from "@/server/request-guard";
 import { voiceAdmission } from "@/server/chat";
 import { readVoicePresence } from "@/server/voice-presence";
 
 export async function GET(request: Request) {
-  try {
+  return protectRequest(request, async () => {
     const userId = await actor(request);
-    const serverId = z.string().min(1).parse(new URL(request.url).searchParams.get("serverId"));
+    await limitRequests("reads", userId);
+    const serverId = z
+      .string()
+      .min(1)
+      .max(128)
+      .parse(new URL(request.url).searchParams.get("serverId"));
     return Response.json(await readVoicePresence({ userId, serverId }), {
       headers: { "Cache-Control": "private, no-store" },
     });
-  } catch (error) {
-    const response = failure(error);
-    response.headers.set("Cache-Control", "private, no-store");
-    return response;
-  }
+  });
 }
 
 export async function POST(request: Request) {
-  try {
-    checkOrigin(request);
+  return protectRequest(request, async () => {
     const userId = await actor(request);
-    const { roomId } = z.object({ roomId: z.string().min(1) }).parse(await readBody(request));
+    await limitRequests("voiceJoin", userId);
+    const { roomId } = z
+      .object({ roomId: z.string().min(1).max(128) })
+      .parse(await readBody(request));
     const name = await voiceAdmission(userId, roomId);
     const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
     if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET)
@@ -43,7 +47,5 @@ export async function POST(request: Request) {
       { token: await token.toJwt(), url: LIVEKIT_URL },
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch (error) {
-    return failure(error);
-  }
+  });
 }

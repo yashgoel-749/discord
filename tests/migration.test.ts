@@ -60,3 +60,27 @@ test("presence migration is additive, rerunnable, and cascades revoked sessions"
     await db.close();
   }
 });
+
+test("request-limit migration preserves users and counters and is rerunnable", async () => {
+  const db = await PGlite.create();
+  try {
+    await db.exec(await readFile("db/001_initial.sql", "utf8"));
+    const migration = await readFile("db/004_request_limits.sql", "utf8");
+    await db.exec(
+      `INSERT INTO "user"(id,name,email,status) VALUES('a','Alice','a@example.com','dnd')`,
+    );
+    await db.exec(migration);
+    await db.exec(
+      "INSERT INTO api_request_limits(key,window_start,count) VALUES('hashed-key',now(),10)",
+    );
+    await db.exec(migration);
+    assert.deepEqual((await db.query("SELECT key,count FROM api_request_limits")).rows, [
+      { key: "hashed-key", count: 10 },
+    ]);
+    assert.deepEqual((await db.query('SELECT id,status FROM "user"')).rows, [
+      { id: "a", status: "dnd" },
+    ]);
+  } finally {
+    await db.close();
+  }
+});

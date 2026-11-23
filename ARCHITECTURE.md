@@ -59,6 +59,12 @@ Two design-only candidates compared server-side tab leases with auth-session hea
 
 Clean closes appear offline on the next observer poll. Missed close signals expire after the lease deadline. Hidden tabs keep heartbeating, but a browser can suspend them; instantaneous crash detection is not guaranteed. Presence never changes authentication, chat permissions, friendship state, or voice admission.
 
+## Request protection
+
+`protectRequest` in `src/server/request-guard.ts` owns metadata and origin checks, bounded process-local admission, shared network quotas, and private responses. `src/lib/request-body.ts` bounds body bytes and read time. Routes authenticate before consuming account quotas, then call the existing chat, presence, or voice functions. Better Auth receives only the verified internal IP header.
+
+`db/004_request_limits.sql` stores atomic one-minute counters keyed by HMAC. Local admission caps concurrent database work before quota queries. Database timeouts bound statement and lock waits. Voice-roster authorization precedes a bounded short-lived cache and coalesced LiveKit lookup. App-level admission cannot replace edge DDoS mitigation. See [the enforced limits](docs/request-protection.md).
+
 ## Reconciliation
 
 Implementation expands initial scope to DMs, invites, reactions, editing, profiles, optional LiveKit video/screen sharing, and automatic presence. User authorized autonomous feature choices. Domain commands remain the chat mutation interface; the authenticated presence endpoint owns only tab lifecycle and the first-open availability reset. Demo is explicitly a local simulation; seeded status is not connected presence.

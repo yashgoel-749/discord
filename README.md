@@ -90,4 +90,6 @@ When upgrading an existing deployment, coordinate `db/002_usernames_friends.sql`
 
 Apply `db/003_presence.sql` before deploying automatic presence. This additive migration creates per-tab presence records and separate presence rate-limit counters. It preserves existing users, messages, and saved availability.
 
+Apply `db/004_request_limits.sql` before deploying request protection. It adds shared API quotas without changing chat data. See [request protection limits](docs/request-protection.md) and [the attack runbook](docs/attack-response.md). On self-hosted deployments, enable `TRUST_REVERSE_PROXY=1` only behind a proxy that overwrites forwarding headers and prevents direct access.
+
 Read [the launch checklist](docs/launch-checklist.md) before opening registration to the public. This is a working first release, not full Discord feature parity.

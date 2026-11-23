@@ -1,15 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import { auth } from "./auth";
-
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+import { HttpError } from "@/lib/http-error";
+import { readJsonBody } from "@/lib/request-body";
+export { HttpError } from "@/lib/http-error";
 
 export async function actorSession(request: Request) {
   if (!process.env.DATABASE_URL)
@@ -29,43 +23,32 @@ export function checkOrigin(request: Request) {
     throw new HttpError(403, "Request origin is not allowed");
 }
 
-export async function readBody(request: Request): Promise<unknown> {
-  if (!request.headers.get("content-type")?.includes("application/json"))
-    throw new HttpError(415, "Send JSON content");
-  const reader = request.body?.getReader();
-  if (!reader) throw new HttpError(400, "Request body is required");
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    length += value.byteLength;
-    if (length > 20000) {
-      await reader.cancel();
-      throw new HttpError(413, "Request is too large");
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    throw new HttpError(400, "Invalid JSON");
-  }
-}
+export const readBody = readJsonBody;
 
 export function failure(error: unknown) {
+  const headers = new Headers({ "Cache-Control": "private, no-store" });
+  const databaseError = z.object({ code: z.enum(["57014", "55P03", "53300"]) }).safeParse(error);
+  if (databaseError.success) {
+    headers.set("Retry-After", "1");
+    return Response.json(
+      { error: "The service is busy. Please try again shortly." },
+      { status: 503, headers },
+    );
+  }
+  if (error instanceof HttpError && (error.retryAfter !== undefined || error.status === 429))
+    headers.set("Retry-After", String(error.retryAfter ?? 60));
   if (error instanceof HttpError)
-    return Response.json({ error: error.message }, { status: error.status });
+    return Response.json({ error: error.message }, { status: error.status, headers });
   if (error instanceof z.ZodError)
-    return Response.json({ error: error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
+    return Response.json(
+      { error: error.issues[0]?.message ?? "Invalid input" },
+      { status: 400, headers },
+    );
   console.error("relay.request_failed", {
     error: error instanceof Error ? error.message : "unknown",
   });
-  return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+  return Response.json(
+    { error: "Something went wrong. Please try again." },
+    { status: 500, headers },
+  );
 }
