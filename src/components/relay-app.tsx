@@ -32,6 +32,7 @@ import { WorkspaceDialog, type Modal } from "./workspace-dialogs";
 import { MessageList } from "./message-list";
 import { Composer } from "./composer";
 import { VoiceRoom } from "./voice-room";
+import { VoiceMusic } from "./voice-music";
 import { VoiceSession } from "./voice-session";
 import { useVoiceSession } from "./use-voice-session";
 import { useVoicePresence, VoiceMembers } from "./voice-members";
@@ -653,6 +654,7 @@ export function RelayApp({ mode }: { mode: Mode }) {
                 <button onClick={() => void relay.refresh()}>Retry</button>
               </div>
             )}
+            {room?.kind === "voice" && !(peopleOpen && !server) && <VoiceMusic key={room.id} />}
             <VoiceSession
               session={voice.session}
               visible={!peopleOpen && room?.id === voice.session?.room.id}

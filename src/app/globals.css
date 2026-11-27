@@ -1391,6 +1391,118 @@ svg {
   background: #ffffff05;
   color: #d7ddd2;
 }
+.voice-music {
+  flex: none;
+  background: #171c1b;
+  border-bottom: 1px solid #ffffff12;
+}
+.voice-music-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  text-align: left;
+  color: var(--green);
+  font-weight: 700;
+}
+.voice-music-toggle:hover {
+  background: #ffffff08;
+}
+.voice-music-badge {
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #b9f28314;
+  color: #d2e1c8;
+  font-size: 11px;
+  font-weight: 500;
+}
+.voice-music-chevron {
+  margin-left: auto;
+}
+.voice-music-toggle[aria-expanded="true"] .voice-music-chevron {
+  transform: rotate(180deg);
+}
+.voice-music-panel {
+  max-height: min(540px, 52dvh);
+  overflow: auto;
+  padding: 4px clamp(8px, 3vw, 20px) 16px;
+  color: #c9d0ca;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.voice-music-panel label {
+  font-weight: 700;
+  color: #f0f4ef;
+}
+.voice-music-panel p {
+  margin: 5px 0 10px;
+}
+.voice-music-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.voice-music-fields input {
+  flex: 1 1 230px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  background: #101313;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  color: #f0f4ef;
+  font-size: 16px;
+}
+.voice-music-fields input[aria-invalid="true"] {
+  border-color: #ffaba6;
+}
+.voice-music-fields .primary-button {
+  width: auto;
+}
+.voice-music-panel .voice-music-error {
+  color: #ffaba6;
+}
+.voice-music-panel .voice-music-disclosure {
+  margin: 10px 0;
+}
+.voice-music-panel a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.voice-music-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.voice-music-stop,
+.voice-music-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.voice-music-stop {
+  padding: 0 9px;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  color: #f0f4ef;
+}
+.voice-music-stop:hover {
+  background: #ffffff0d;
+}
+.voice-music-panel iframe {
+  display: block;
+  width: 100%;
+  min-width: 280px;
+  border: 0;
+  border-radius: 12px;
+}
 .home-empty,
 .voice-empty {
   flex: 1;

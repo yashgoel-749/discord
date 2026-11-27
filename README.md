@@ -59,6 +59,8 @@ Calls stay connected while you browse text channels, direct messages, and other 
 
 Each voice channel lists its connected members, avatars, and microphone state. Community members can see the list without joining a call. Lists refresh about every three seconds plus service latency.
 
+Open **Spotify** in any voice room and paste a song, album, or playlist link. Use **Load player**, then press Play in Spotify. **Stop music**, collapsing the panel, or leaving the room view removes the player. Spotify controls playback availability and may only offer previews. Playback does not go through the voice call. The player needs no Relay API keys, paid plan, or database migration.
+
 ## Verify changes
 
 ```sh
